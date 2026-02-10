@@ -166,9 +166,32 @@ claude-code-bridge/
 └── README.md
 ```
 
-## Custom Skills
+## 175 Skills + 42 Commands Included
 
-Skills are markdown files in `~/.claude/skills/` that extend Claude's capabilities with domain-specific knowledge and workflows. See [skills/README.md](skills/README.md).
+This repo ships with **175 open-source skills** and **42 commands** from the community:
+
+| Collection | Count | Description |
+|------------|-------|-------------|
+| [Toolkit Skills](skills/toolkit/) (`tk-*`) | 35 | Expert knowledge: React, TypeScript, Docker, K8s, Security, etc. |
+| [Agile Skills](skills/agile/) (`ln-*`) | 98 | Full Agile SDLC: planning, execution, QA, auditing, bootstrap |
+| [Toolkit Commands](commands/toolkit/) (`tk-*`) | 42 | Git workflows, architecture, testing, security, DevOps |
+| [Example Skills](skills/examples/) | 2 | QA testing + Sandbox exploration |
+
+```bash
+# Install all at once
+bash install-skills.sh
+
+# Or selectively
+bash install-skills.sh --toolkit
+bash install-skills.sh --agile
+bash install-skills.sh --commands
+```
+
+See the full **[Skills Catalog](skills/CATALOG.md)** for descriptions of every skill.
+
+### Create your own skills
+
+Skills are markdown files in `~/.claude/skills/`. See [skills/README.md](skills/README.md).
 
 ```markdown
 # My Skill Name
@@ -232,6 +255,10 @@ The bridge uses `/root/` paths by default. Update these for your environment:
 - `WORKSPACE` in server.js/server-http.js
 - Skill paths in `list_installed_skills`
 - Start scripts
+
+## Installing on Another PC
+
+For a step-by-step guide to set everything up on a new machine, see **[docs/INSTALL-ON-ANOTHER-PC.md](docs/INSTALL-ON-ANOTHER-PC.md)** (in Spanish).
 
 ## License
 
