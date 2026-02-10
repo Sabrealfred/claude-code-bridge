@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "claude-code-bridge": {
+      "_comment_mac_linux": "For Mac or native Linux - update the path to your installation",
+      "command": "node",
+      "args": ["/Users/YOUR_USER/claude-code-bridge/bridge/server.js"]
+    }
+  }
+}

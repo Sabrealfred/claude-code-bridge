@@ -1,0 +1,26 @@
+{
+  "_comment": "Place this in ~/.claude/settings.json - merge with your existing settings",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/sync-memory-to-weaviate.py"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/hooks/session-end-hook.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

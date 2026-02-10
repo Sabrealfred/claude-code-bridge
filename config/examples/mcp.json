@@ -1,0 +1,20 @@
+{
+  "_comment": "Optional additional MCP servers to register in ~/.claude/mcp.json",
+  "mcpServers": {
+    "weaviate-rag": {
+      "_comment": "Weaviate RAG MCP - requires weaviate-rag MCP server",
+      "command": "node",
+      "args": ["/path/to/weaviate-rag/mcp-server.js"],
+      "env": {
+        "WEAVIATE_URL": "http://localhost:8080",
+        "DEFAULT_PROJECT": "my-project"
+      }
+    },
+    "desktop-commander-windows": {
+      "_comment": "Desktop Commander - run Windows commands from Claude Code",
+      "command": "/mnt/c/Windows/System32/cmd.exe",
+      "args": ["/c", "npx", "-y", "@wonderwhy-er/desktop-commander"],
+      "env": {}
+    }
+  }
+}

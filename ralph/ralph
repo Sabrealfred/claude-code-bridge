@@ -1,0 +1,236 @@
+#!/bin/bash
+# Ralph - Autonomous Development Loop Controller for Claude Code
+# Usage: ralph start|stop|status|run "prompt" [options]
+
+set -euo pipefail
+
+RALPH_VERSION="1.0.0"
+RALPH_STATE_FILE="${RALPH_STATE_FILE:-/tmp/ralph_state.json}"
+RALPH_LOG_FILE="${RALPH_LOG_FILE:-/tmp/ralph.log}"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+print_banner() {
+    echo -e "${BLUE}"
+    echo "╔═══════════════════════════════════════════════════════════╗"
+    echo "║  ____       _       _                                     ║"
+    echo "║ |  _ \ __ _| |_ __ | |__                                  ║"
+    echo "║ | |_) / _\` | | '_ \| '_ \                                 ║"
+    echo "║ |  _ < (_| | | |_) | | | |                                ║"
+    echo "║ |_| \_\__,_|_| .__/|_| |_|  v${RALPH_VERSION}                       ║"
+    echo "║              |_|                                          ║"
+    echo "║  Autonomous Development Loop for Claude Code              ║"
+    echo "╚═══════════════════════════════════════════════════════════╝"
+    echo -e "${NC}"
+}
+
+usage() {
+    print_banner
+    echo "Usage: ralph <command> [options]"
+    echo ""
+    echo "Commands:"
+    echo "  start                 Activate Ralph mode (Claude will loop until completion)"
+    echo "  stop                  Deactivate Ralph mode"
+    echo "  status                Show current Ralph status"
+    echo "  run \"prompt\"          Start Ralph and run Claude with the given prompt"
+    echo "  run-file <file>       Start Ralph and run Claude with prompt from file"
+    echo "  logs                  Show Ralph logs"
+    echo "  clean                 Clear state and logs"
+    echo ""
+    echo "Options:"
+    echo "  --max-iterations N    Maximum iterations before stopping (default: 50)"
+    echo "  --completion-word W   Word that signals completion (default: RALPH_COMPLETE)"
+    echo ""
+    echo "Examples:"
+    echo "  ralph start"
+    echo "  ralph run \"Fix all TypeScript errors in src/\""
+    echo "  ralph run-file ./PROMPT.md --max-iterations 20"
+    echo "  ralph status"
+    echo "  ralph stop"
+}
+
+start_ralph() {
+    local max_iterations="${1:-50}"
+    local completion_word="${2:-RALPH_COMPLETE}"
+
+    echo "{\"active\": true, \"iteration\": 0, \"started\": \"$(date -Iseconds)\", \"max_iterations\": $max_iterations, \"completion_word\": \"$completion_word\"}" > "$RALPH_STATE_FILE"
+
+    export RALPH_MAX_ITERATIONS="$max_iterations"
+    export RALPH_COMPLETION_PROMISE="$completion_word"
+
+    echo -e "${GREEN}Ralph mode ACTIVATED${NC}"
+    echo -e "  Max iterations: ${YELLOW}$max_iterations${NC}"
+    echo -e "  Completion word: ${YELLOW}$completion_word${NC}"
+    echo ""
+    echo -e "${BLUE}Claude will now loop until:${NC}"
+    echo "  1. The task outputs '$completion_word'"
+    echo "  2. Max iterations reached"
+    echo "  3. You run 'ralph stop'"
+    echo ""
+    echo "Run 'ralph status' to check progress"
+}
+
+stop_ralph() {
+    if [[ -f "$RALPH_STATE_FILE" ]]; then
+        rm -f "$RALPH_STATE_FILE"
+        echo -e "${YELLOW}Ralph mode DEACTIVATED${NC}"
+    else
+        echo -e "${YELLOW}Ralph was not active${NC}"
+    fi
+}
+
+status_ralph() {
+    if [[ -f "$RALPH_STATE_FILE" ]]; then
+        local state=$(cat "$RALPH_STATE_FILE")
+        local active=$(echo "$state" | jq -r '.active // false')
+        local iteration=$(echo "$state" | jq -r '.iteration // 0')
+        local max=$(echo "$state" | jq -r '.max_iterations // 50')
+        local started=$(echo "$state" | jq -r '.started // "unknown"')
+        local word=$(echo "$state" | jq -r '.completion_word // "RALPH_COMPLETE"')
+
+        if [[ "$active" == "true" ]]; then
+            echo -e "${GREEN}Ralph Status: ACTIVE${NC}"
+            echo -e "  Iteration: ${YELLOW}$iteration / $max${NC}"
+            echo -e "  Started: $started"
+            echo -e "  Completion word: $word"
+        else
+            echo -e "${YELLOW}Ralph Status: INACTIVE${NC}"
+        fi
+    else
+        echo -e "${YELLOW}Ralph Status: INACTIVE${NC}"
+        echo "No state file found"
+    fi
+}
+
+run_ralph() {
+    local prompt="$1"
+    local max_iterations="${2:-50}"
+    local completion_word="${3:-RALPH_COMPLETE}"
+
+    start_ralph "$max_iterations" "$completion_word"
+
+    echo -e "${BLUE}Starting Claude with Ralph loop...${NC}"
+    echo ""
+
+    # Append instructions to prompt
+    local full_prompt="$prompt
+
+---
+IMPORTANT RALPH INSTRUCTIONS:
+- You are running in Ralph autonomous mode
+- Keep working until the task is FULLY complete
+- When completely done, output: $completion_word
+- Do not stop prematurely - the loop will continue until you say $completion_word
+- Current max iterations: $max_iterations
+---"
+
+    # Run Claude with the prompt
+    echo "$full_prompt" | claude --dangerously-skip-permissions
+
+    echo ""
+    echo -e "${GREEN}Ralph loop finished${NC}"
+    status_ralph
+}
+
+run_file_ralph() {
+    local file="$1"
+    local max_iterations="${2:-50}"
+    local completion_word="${3:-RALPH_COMPLETE}"
+
+    if [[ ! -f "$file" ]]; then
+        echo -e "${RED}Error: File not found: $file${NC}"
+        exit 1
+    fi
+
+    local prompt=$(cat "$file")
+    run_ralph "$prompt" "$max_iterations" "$completion_word"
+}
+
+show_logs() {
+    if [[ -f "$RALPH_LOG_FILE" ]]; then
+        echo -e "${BLUE}Ralph Logs:${NC}"
+        tail -50 "$RALPH_LOG_FILE"
+    else
+        echo "No logs found"
+    fi
+}
+
+clean_ralph() {
+    rm -f "$RALPH_STATE_FILE" "$RALPH_LOG_FILE"
+    echo -e "${GREEN}Ralph state and logs cleared${NC}"
+}
+
+# Parse arguments
+MAX_ITERATIONS=50
+COMPLETION_WORD="RALPH_COMPLETE"
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --max-iterations)
+            MAX_ITERATIONS="$2"
+            shift 2
+            ;;
+        --completion-word)
+            COMPLETION_WORD="$2"
+            shift 2
+            ;;
+        start)
+            print_banner
+            start_ralph "$MAX_ITERATIONS" "$COMPLETION_WORD"
+            exit 0
+            ;;
+        stop)
+            stop_ralph
+            exit 0
+            ;;
+        status)
+            status_ralph
+            exit 0
+            ;;
+        run)
+            if [[ -z "${2:-}" ]]; then
+                echo -e "${RED}Error: Missing prompt${NC}"
+                echo "Usage: ralph run \"your prompt here\""
+                exit 1
+            fi
+            print_banner
+            run_ralph "$2" "$MAX_ITERATIONS" "$COMPLETION_WORD"
+            exit 0
+            ;;
+        run-file)
+            if [[ -z "${2:-}" ]]; then
+                echo -e "${RED}Error: Missing file path${NC}"
+                echo "Usage: ralph run-file <path-to-prompt.md>"
+                exit 1
+            fi
+            print_banner
+            run_file_ralph "$2" "$MAX_ITERATIONS" "$COMPLETION_WORD"
+            exit 0
+            ;;
+        logs)
+            show_logs
+            exit 0
+            ;;
+        clean)
+            clean_ralph
+            exit 0
+            ;;
+        help|--help|-h)
+            usage
+            exit 0
+            ;;
+        *)
+            echo -e "${RED}Unknown command: $1${NC}"
+            usage
+            exit 1
+            ;;
+    esac
+done
+
+# No command provided
+usage

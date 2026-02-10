@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "claude-code-bridge": {
+      "_comment_windows_wsl": "For Windows with WSL2 - update the path to your installation",
+      "command": "wsl.exe",
+      "args": ["-e", "bash", "/home/YOUR_USER/claude-code-bridge/bridge/start.sh"]
+    }
+  }
+}
